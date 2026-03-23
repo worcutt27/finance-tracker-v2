@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EdgeTracker — Finance & Crypto Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface2: #f4f3f0;
+    --border: rgba(0,0,0,0.08);
+    --border-md: rgba(0,0,0,0.14);
+    --text: #0f0f0e;
+    --text2: #6b6a67;
+    --text3: #a8a7a3;
+    --green: #1a9e6e;
+    --green-bg: #e8f7f1;
+    --green-text: #0d5c3f;
+    --red: #d44f3a;
+    --red-bg: #fdecea;
+    --red-text: #7a2317;
+    --blue: #2b6cb0;
+    --blue-bg: #ebf4ff;
+    --blue-text: #1a3f6b;
+    --amber: #b07a1a;
+    --amber-bg: #fef3dc;
+    --amber-text: #6b4a0a;
+    --purple: #6b52c8;
+    --purple-bg: #f0eeff;
+    --purple-text: #3d2f82;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .nav-date { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+  .btn-upgrade {
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 7px 16px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-upgrade:hover { opacity: .8; }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.75rem;
+  }
+  .page-title { font-size: 24px; font-weight: 500; }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .filter-pills { display: flex; gap: 6px; }
+  .pill {
+    padding: 6px 14px;
+    font-size: 12px;
+    border-radius: 100px;
+    border: 1px solid var(--border-md);
+    background: var(--surface);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+  .pill:hover { border-color: var(--text3); }
+  .pill.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  /* METRICS ROW */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 1.75rem;
+  }
+  .mc {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+  .mc-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; letter-spacing: .03em; }
+  .mc-val { font-size: 22px; font-weight: 500; }
+  .mc-sub { font-size: 11px; margin-top: 4px; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--text2); }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.1rem;
+  }
+  .card-title { font-size: 13px; font-weight: 500; }
+  .card-sub { font-size: 11px; color: var(--text3); }
+
+  /* GRID LAYOUTS */
+  .two-col { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 1.75rem; }
+  .two-col-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.75rem; }
+  .three-col { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 1.75rem; }
+
+  /* STOCK ROWS */
+  .stock-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stock-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .stock-row:first-child { padding-top: 0; }
+  .s-ticker { font-size: 13px; font-weight: 500; }
+  .s-name { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .s-price { font-size: 13px; font-weight: 500; text-align: right; }
+
+  /* BADGES */
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .b-strong { background: var(--blue-bg); color: var(--blue-text); }
+  .b-buy    { background: var(--green-bg); color: var(--green-text); }
+  .b-watch  { background: var(--amber-bg); color: var(--amber-text); }
+  .b-hot    { background: var(--red-bg); color: var(--red-text); }
+  .b-gem    { background: var(--purple-bg); color: var(--purple-text); }
+
+  /* SIGNAL BARS */
+  .signal-wrap { margin-bottom: 15px; }
+  .signal-wrap:last-child { margin-bottom: 0; }
+  .signal-hdr { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .signal-bar-outer {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  .signal-bar-inner { height: 100%; border-radius: 100px; transition: width .6s ease; }
+
+  /* CRYPTO CARDS */
+  .crypto-card {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+  .crypto-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .crypto-icon {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500;
+    flex-shrink: 0;
+  }
+  .crypto-name { font-size: 13px; font-weight: 500; }
+  .crypto-symbol { font-size: 10px; color: var(--text3); }
+  .crypto-price { font-size: 20px; font-weight: 500; margin-bottom: 2px; }
+  .crypto-chg { font-size: 11px; margin-bottom: 8px; }
+  .crypto-desc { font-size: 11px; color: var(--text2); line-height: 1.55; }
+
+  /* SECTORS */
+  .sector-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sector-row:last-child { border-bottom: none; }
+  .sector-name { font-size: 12px; color: var(--text); min-width: 110px; }
+  .sector-bar-outer { flex: 1; height: 5px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+  .sector-bar-inner { height: 100%; border-radius: 100px; }
+  .sector-pct { font-size: 11px; color: var(--green); min-width: 34px; text-align: right; }
+
+  /* INSIGHTS */
+  .insight { background: var(--surface2); border-radius: var(--radius); padding: .9rem; margin-bottom: 8px; }
+  .insight:last-child { margin-bottom: 0; }
+  .insight-title { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+  .insight-body { font-size: 11px; color: var(--text2); line-height: 1.55; }
+
+  /* HOLDINGS TABLE */
+  .htable { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .htable th {
+    text-align: left; color: var(--text3); font-weight: 400;
+    padding: 0 0 10px; border-bottom: 1px solid var(--border);
+  }
+  .htable th:not(:first-child) { text-align: right; }
+  .htable td { padding: 10px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .htable td:not(:first-child) { text-align: right; }
+  .htable tr:last-child td { border-bottom: none; }
+  .wt-bar { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .wt-outer { width: 60px; height: 4px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+  .wt-inner { height: 100%; background: var(--blue); border-radius: 100px; }
+
+  /* ADD FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group label { font-size: 11px; color: var(--text2); display: block; margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%; height: 36px; padding: 0 10px;
+    border: 1px solid var(--border-md);
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--blue); }
+  .btn-add {
+    width: 100%; height: 38px;
+    background: var(--text); color: #fff;
+    border: none; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; margin-top: 4px;
+    transition: opacity .15s;
+  }
+  .btn-add:hover { opacity: .8; }
+  .add-msg { font-size: 12px; color: var(--green); text-align: center; margin-top: 8px; display: none; }
+
+  /* PAYWALL BANNER */
+  .paywall-banner {
+    background: var(--text);
+    color: #fff;
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.75rem;
+  }
+  .paywall-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+  .paywall-sub { font-size: 12px; opacity: .6; }
+  .btn-pro {
+    background: #fff; color: var(--text);
+    border: none; border-radius: var(--radius);
+    padding: 8px 20px; font-size: 13px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn-pro:hover { opacity: .85; }
+
+  /* AFFILIATE */
+  .affiliate-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1.75rem;
+  }
+  .aff-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+  .aff-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .aff-sub { font-size: 11px; color: var(--text2); }
+  .btn-aff {
+    background: var(--green-bg); color: var(--green-text);
+    border: none; border-radius: var(--radius);
+    padding: 7px 14px; font-size: 12px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn-aff:hover { opacity: .8; }
+
+  /* TABS */
+  .tab-bar { display: flex; gap: 4px; margin-bottom: 1.5rem; }
+  .tab {
+    padding: 7px 16px; font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+  .tab:hover { border-color: var(--text3); }
+  .tab.active {
+    background: var(--text); color: #fff;
+    border-color: var(--text);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2rem;
+  }
+  footer a { color: var(--text3); text-decoration: none; }
+  footer a:hover { color: var(--text2); }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .two-col-eq { grid-template-columns: 1fr; }
+    .three-col { grid-template-columns: 1fr 1fr; }
+    .affiliate-row { grid-template-columns: 1fr; }
+    .page-header { flex-direction: column; gap: 12px; }
+    nav { padding: 0 1rem; }
+    .container { padding: 1.25rem 1rem; }
+  }
+  @media (max-width: 480px) {
+    .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-dot"></div>
+    EdgeTracker
+  </div>
+  <div class="nav-right">
+    <span class="nav-date" id="nav-date"></span>
+    <button class="btn-upgrade" onclick="document.getElementById('pricing-modal').style.display='flex'">Upgrade to Pro</button>
+  </div>
+</nav>
+
+<!-- PRICING MODAL -->
+<div id="pricing-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:2rem;max-width:640px;width:calc(100% - 2rem);box-shadow:0 20px 60px rgba(0,0,0,.2);">
+    <div style="font-size:20px;font-weight:500;margin-bottom:4px">Unlock full access</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:1.5rem">AI-powered stock picks, crypto gems, buy signals & alerts</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.5rem">
+      <div style="border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem">
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px">Pro</div>
+        <div style="font-size:28px;font-weight:500;margin-bottom:2px">$12</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:1rem">per month</div>
+        <div style="font-size:12px;color:var(--text2);line-height:2">✓ Unlimited positions<br>✓ Stock pick signals<br>✓ Crypto gem tracker<br>✓ Email alerts</div>
+        <button class="btn-add" style="margin-top:1rem" onclick="alert('Connect your Stripe link here!')">Get Pro</button>
+      </div>
+      <div style="border:2px solid var(--text);border-radius:var(--radius-lg);padding:1.25rem;position:relative">
+        <div style="position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;font-size:10px;padding:3px 12px;border-radius:100px;white-space:nowrap">Most popular</div>
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px">Elite</div>
+        <div style="font-size:28px;font-weight:500;margin-bottom:2px">$29</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:1rem">per month</div>
+        <div style="font-size:12px;color:var(--text2);line-height:2">✓ Everything in Pro<br>✓ AI analyst (ask anything)<br>✓ Early gem alerts<br>✓ Discord community</div>
+        <button class="btn-add" style="margin-top:1rem" onclick="alert('Connect your Stripe link here!')">Get Elite</button>
+      </div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--text3)">Cancel anytime · Secure payments via Stripe · No hidden fees</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <div class="page-title">Market dashboard</div>
+      <div class="page-sub" id="page-sub">Loading market data...</div>
+    </div>
+    <div class="filter-pills">
+      <div class="pill active" onclick="setFilter('all',this)">All</div>
+      <div class="pill" onclick="setFilter('stocks',this)">Stocks</div>
+      <div class="pill" onclick="setFilter('crypto',this)">Crypto</div>
+      <div class="pill" onclick="setFilter('portfolio',this)">My portfolio</div>
+    </div>
+  </div>
+
+  <!-- AFFILIATE BANNER -->
+  <div class="affiliate-row">
+    <div class="aff-card">
+      <div>
+        <div class="aff-name">Start investing on Robinhood</div>
+        <div class="aff-sub">Get a free stock when you sign up</div>
+      </div>
+      <button class="btn-aff" onclick="window.open('https://robinhood.com/us/en/support/articles/referral-program/','_blank')">Open account →</button>
+    </div>
+    <div class="aff-card">
+      <div>
+        <div class="aff-name">Buy crypto on Coinbase</div>
+        <div class="aff-sub">Earn $10 in BTC on your first trade</div>
+      </div>
+      <button class="btn-aff" onclick="window.open('https://www.coinbase.com/signup','_blank')">Get started →</button>
+    </div>
+  </div>
+
+  <!-- MARKET METRICS -->
+  <div class="metrics" id="metrics-row">
+    <div class="mc"><div class="mc-label">S&P 500</div><div class="mc-val" id="m-sp500">—</div><div class="mc-sub up" id="m-sp500-chg">loading...</div></div>
+    <div class="mc"><div class="mc-label">NASDAQ</div><div class="mc-val" id="m-nasdaq">—</div><div class="mc-sub up" id="m-nasdaq-chg">loading...</div></div>
+    <div class="mc"><div class="mc-label">Crypto market cap</div><div class="mc-val" id="m-crypto-cap">—</div><div class="mc-sub up" id="m-crypto-chg">loading...</div></div>
+    <div class="mc"><div class="mc-label">Fear & greed</div><div class="mc-val">62</div><div class="mc-sub" style="color:var(--amber)">Greed zone</div></div>
+  </div>
+
+  <!-- STOCKS SECTION -->
+  <div id="sec-stocks">
+    <div class="two-col">
+      <!-- PICKS -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">Top stock picks</span>
+          <span class="card-sub">AI-screened · high conviction</span>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">NVDA</div><div class="s-name">NVIDIA Corp.</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$876.32</div><span class="badge b-strong">Strong buy</span></div>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">META</div><div class="s-name">Meta Platforms</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$527.80</div><span class="badge b-strong">Strong buy</span></div>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">SMCI</div><div class="s-name">Super Micro Computer</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$824.00</div><span class="badge b-buy">Buy</span></div>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">PLTR</div><div class="s-name">Palantir Technologies</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$43.20</div><span class="badge b-buy">Buy</span></div>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">RDDT</div><div class="s-name">Reddit Inc.</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$138.50</div><span class="badge b-buy">Buy</span></div>
+        </div>
+        <div class="stock-row">
+          <div><div class="s-ticker">ARM</div><div class="s-name">Arm Holdings</div></div>
+          <div style="display:flex;align-items:center;gap:8px"><div class="s-price">$192.30</div><span class="badge b-watch">Watch</span></div>
+        </div>
+      </div>
+      <!-- SIGNAL SCORES -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">Buy signal strength</span>
+          <span class="card-sub">Technical + fundamental</span>
+        </div>
+        <div id="signals-wrap"></div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE CHART -->
+    <div class="card" style="margin-bottom:1.75rem">
+      <div class="card-hdr">
+        <span class="card-title">Portfolio performance</span>
+        <span class="card-sub">YTD simulated · based on picks</span>
+      </div>
+      <div style="position:relative;width:100%;height:220px"><canvas id="perfChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CRYPTO SECTION -->
+  <div id="sec-crypto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <div style="font-size:13px;font-weight:500">Up-and-coming crypto</div>
+      <span class="card-sub">Low cap · high momentum · 2026 watchlist</span>
+    </div>
+    <div class="three-col" id="crypto-grid"></div>
+  </div>
+
+  <!-- SECTORS + INSIGHTS -->
+  <div class="two-col-eq" id="sec-sectors">
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Hot sectors right now</span></div>
+      <div id="sectors-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">Market insights</span><span class="card-sub">Key themes</span></div>
+      <div class="insight">
+        <div class="insight-title">AI spend cycle still accelerating</div>
+        <div class="insight-body">Hyperscalers committing $200B+ in 2026 capex. NVDA, SMCI, and ARM are direct beneficiaries. Not fully priced in.</div>
+      </div>
+      <div class="insight">
+        <div class="insight-title">Crypto alt season building</div>
+        <div class="insight-body">BTC dominance dropping below 52%. Capital rotating into L1s and AI tokens. Historical signal for 3–6 month alt rally.</div>
+      </div>
+      <div class="insight">
+        <div class="insight-title">Fed rate cut expected Q2</div>
+        <div class="insight-body">Growth stocks and risk assets historically surge 3–6 months ahead of first cut. Growth rotation already underway.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PORTFOLIO SECTION -->
+  <div id="sec-portfolio" style="display:none">
+
+    <!-- PAYWALL BANNER -->
+    <div class="paywall-banner">
+      <div>
+        <div class="paywall-title">Unlock unlimited positions + AI analyst</div>
+        <div class="paywall-sub">Free plan limited to 5 positions · Upgrade to Pro for $12/mo</div>
+      </div>
+      <button class="btn-pro" onclick="document.getElementById('pricing-modal').style.display='flex'">Upgrade to Pro →</button>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('holdings',this)">Holdings</div>
+      <div class="tab" onclick="switchTab('add',this)">Add position</div>
+      <div class="tab" onclick="switchTab('alloc',this)">Allocation</div>
+    </div>
+
+    <!-- HOLDINGS TAB -->
+    <div class="tab-panel active" id="tab-holdings">
+      <div class="card">
+        <div style="overflow-x:auto">
+          <table class="htable">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Type</th>
+                <th>Shares</th>
+                <th>Avg cost</th>
+                <th>Current</th>
+                <th>Value</th>
+                <th>Gain/Loss</th>
+                <th>Weight</th>
+              </tr>
+            </thead>
+            <tbody id="holdings-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="metrics" style="margin-top:14px">
+        <div class="mc"><div class="mc-label">Total value</div><div class="mc-val" id="pt-val">—</div></div>
+        <div class="mc"><div class="mc-label">Total gain/loss</div><div class="mc-val" id="pt-gain">—</div></div>
+        <div class="mc"><div class="mc-label">Best performer</div><div class="mc-val" id="pt-best">—</div></div>
+        <div class="mc"><div class="mc-label">Positions</div><div class="mc-val" id="pt-count">—</div></div>
+      </div>
+    </div>
+
+    <!-- ADD TAB -->
+    <div class="tab-panel" id="tab-add">
+      <div class="card" style="max-width:520px">
+        <div style="font-size:13px;font-weight:500;margin-bottom:1.25rem">Add new position</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Ticker symbol</label><input id="in-ticker" type="text" placeholder="e.g. AAPL"></div>
+          <div class="form-group"><label>Company name</label><input id="in-name" type="text" placeholder="e.g. Apple Inc."></div>
+          <div class="form-group"><label>Shares / units</label><input id="in-shares" type="number" placeholder="0"></div>
+          <div class="form-group"><label>Avg cost per share ($)</label><input id="in-cost" type="number" placeholder="0.00"></div>
+          <div class="form-group"><label>Current price ($)</label><input id="in-price" type="number" placeholder="0.00"></div>
+          <div class="form-group"><label>Type</label>
+            <select id="in-type">
+              <option>Equity</option><option>ETF</option><option>Crypto</option><option>Bond</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-add" onclick="addPosition()">Add to portfolio</button>
+        <div class="add-msg" id="add-msg">Position added successfully.</div>
+      </div>
+    </div>
+
+    <!-- ALLOC TAB -->
+    <div class="tab-panel" id="tab-alloc">
+      <div class="two-col-eq" style="margin-bottom:0">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">By asset type</span></div>
+          <div style="position:relative;height:220px"><canvas id="donutChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">Allocation breakdown</span></div>
+          <div id="alloc-bars"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  <div style="margin-bottom:6px">
+    EdgeTracker &mdash; For informational purposes only. Not financial advice.
+  </div>
+  <div>
+    <a href="#">Privacy policy</a> &middot;
+    <a href="#">Terms of service</a> &middot;
+    <a href="https://robinhood.com" target="_blank">Open Robinhood account</a> &middot;
+    <a href="https://coinbase.com" target="_blank">Get started on Coinbase</a>
+  </div>
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const SIGNALS = [
+  { ticker:'NVDA', score:92, color:'#1a9e6e' },
+  { ticker:'META', score:88, color:'#1a9e6e' },
+  { ticker:'SMCI', score:81, color:'#1a9e6e' },
+  { ticker:'PLTR', score:76, color:'#1a9e6e' },
+  { ticker:'RDDT', score:68, color:'#b07a1a' },
+  { ticker:'ARM',  score:61, color:'#b07a1a' },
+];
+
+const CRYPTO = [
+  { sym:'SUI',  name:'Sui',         cat:'Layer 1',    price:'$3.84',  chg:'+14.2%',  up:true, badge:'b-hot',  badgeLabel:'Hot',  icon:'SUI', iconBg:'#ebf4ff', iconColor:'#1a3f6b', desc:'High-throughput L1. Growing DeFi ecosystem. Strong VC backing and low supply relative to demand.' },
+  { sym:'SEI',  name:'Sei',         cat:'Layer 1',    price:'$0.52',  chg:'+9.7%',   up:true, badge:'b-gem',  badgeLabel:'Gem',  icon:'SEI', iconBg:'#f0eeff', iconColor:'#3d2f82', desc:'Built for trading. EVM-compatible with fast finality. Undervalued vs peers.' },
+  { sym:'TAO',  name:'Bittensor',   cat:'AI infra',   price:'$412',   chg:'+22.1%',  up:true, badge:'b-hot',  badgeLabel:'Hot',  icon:'TAO', iconBg:'#e8f7f1', iconColor:'#0d5c3f', desc:'Decentralized AI marketplace. Hottest AI-crypto narrative in 2026. High risk, very high upside.' },
+  { sym:'JUP',  name:'Jupiter',     cat:'Solana DEX', price:'$1.24',  chg:'+7.3%',   up:true, badge:'b-buy',  badgeLabel:'Buy',  icon:'JUP', iconBg:'#fef3dc', iconColor:'#6b4a0a', desc:'Largest Solana DEX aggregator. Real revenue. Strong community. Mid-cap with room to grow.' },
+  { sym:'PYTH', name:'Pyth Network',cat:'Oracle',     price:'$0.38',  chg:'+5.1%',   up:true, badge:'b-gem',  badgeLabel:'Gem',  icon:'PTH', iconBg:'#fdecea', iconColor:'#7a2317', desc:'Critical DeFi infrastructure. Oracle layer for 40+ chains. Undervalued utility token.' },
+  { sym:'WIF',  name:'dogwifhat',   cat:'Meme',       price:'$2.18',  chg:'-3.2%',   up:false,badge:'b-watch',badgeLabel:'Watch',icon:'WIF', iconBg:'#f4f3f0', iconColor:'#6b6a67', desc:'Top meme coin on Solana. High volatility. Watch for reversal signal before entry.' },
+];
+
+const SECTORS = [
+  { name:'AI / Compute',    pct:95, color:'#2b6cb0' },
+  { name:'AI Crypto infra', pct:82, color:'#1a9e6e' },
+  { name:'Defense tech',    pct:74, color:'#6b52c8' },
+  { name:'DeFi / L1s',      pct:61, color:'#b07a1a' },
+  { name:'Energy / nuclear',pct:48, color:'#d44f3a' },
+  { name:'Biotech',         pct:35, color:'#888780' },
+];
+
+let holdings = [
+  { ticker:'AAPL', name:'Apple Inc.',            shares:15,   cost:148.20,  price:213.18, type:'Equity' },
+  { ticker:'VTI',  name:'Vanguard Total Market', shares:30,   cost:210.50,  price:267.44, type:'ETF'    },
+  { ticker:'NVDA', name:'NVIDIA Corp.',           shares:10,   cost:495.00,  price:876.32, type:'Equity' },
+  { ticker:'BTC',  name:'Bitcoin',               shares:0.25, cost:38400,   price:68200,  type:'Crypto' },
+  { ticker:'MSFT', name:'Microsoft Corp.',        shares:12,   cost:310.00,  price:415.67, type:'Equity' },
+];
+
+let perfChart, donutChart;
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  setDate();
+  renderSignals();
+  renderCrypto();
+  renderSectors();
+  renderPerfChart();
+  renderHoldings();
+  renderPortfolioMetrics();
+  renderAllocChart();
+  fetchMarketData();
+});
+
+function setDate() {
+  const d = new Date();
+  const opts = { weekday:'short', month:'short', day:'numeric', year:'numeric' };
+  document.getElementById('nav-date').textContent = d.toLocaleDateString('en-US', opts);
+  document.getElementById('page-sub').textContent =
+    'Live market data · ' + d.toLocaleDateString('en-US', opts) + ' · Market open';
+}
+
+// ── RENDER FUNCTIONS ──────────────────────────────────────────────────────────
+
+function renderSignals() {
+  const wrap = document.getElementById('signals-wrap');
+  wrap.innerHTML = SIGNALS.map(s => `
+    <div class="signal-wrap">
+      <div class="signal-hdr">
+        <span style="font-weight:500;font-size:12px">${s.ticker}</span>
+        <span style="color:${s.color};font-size:12px">${s.score} / 100</span>
+      </div>
+      <div class="signal-bar-outer">
+        <div class="signal-bar-inner" style="width:${s.score}%;background:${s.color}"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCrypto() {
+  const grid = document.getElementById('crypto-grid');
+  grid.innerHTML = CRYPTO.map(c => `
+    <div class="crypto-card">
+      <div class="crypto-hdr">
+        <div class="crypto-icon" style="background:${c.iconBg};color:${c.iconColor}">${c.icon}</div>
+        <div>
+          <div class="crypto-name">${c.name}</div>
+          <div class="crypto-symbol">${c.sym} · ${c.cat}</div>
+        </div>
+        <span class="badge ${c.badge}" style="margin-left:auto">${c.badgeLabel}</span>
+      </div>
+      <div class="crypto-price">${c.price}</div>
+      <div class="crypto-chg ${c.up ? 'up' : 'down'}">${c.chg} this week</div>
+      <div class="crypto-desc">${c.desc}</div>
+    </div>
+  `).join('');
+}
+
+function renderSectors() {
+  document.getElementById('sectors-wrap').innerHTML = SECTORS.map(s => `
+    <div class="sector-row">
+      <span class="sector-name">${s.name}</span>
+      <div class="sector-bar-outer"><div class="sector-bar-inner" style="width:${s.pct}%;background:${s.color}"></div></div>
+      <span class="sector-pct">+${s.pct}%</span>
+    </div>
+  `).join('');
+}
+
+function renderPerfChart() {
+  const tc = holdings.reduce((s,h)=>s+h.shares*h.cost,0);
+  const tv = holdings.reduce((s,h)=>s+h.shares*h.price,0);
+  const months = ['Oct','Nov','Dec','Jan','Feb','Mar'];
+  const growth = [0.93, 0.97, 1.03, 1.10, 1.16, tv/tc];
+  const data = growth.map(g => Math.round(tc * g));
+  const ctx = document.getElementById('perfChart').getContext('2d');
+  if (perfChart) perfChart.destroy();
+  perfChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Value',
+        data,
+        borderColor: '#2b6cb0',
+        backgroundColor: 'rgba(43,108,176,0.06)',
+        borderWidth: 1.5,
+        pointRadius: 4,
+        pointBackgroundColor: '#2b6cb0',
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: v => '$' + v.parsed.y.toLocaleString() } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11, family: 'DM Mono' }, color: '#a8a7a3' } },
+        y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { font: { size: 11, family: 'DM Mono' }, color: '#a8a7a3', callback: v => '$' + Math.round(v/1000) + 'k' } }
+      }
+    }
+  });
+}
+
+function renderHoldings() {
+  const tv = holdings.reduce((s,h)=>s+h.shares*h.price,0);
+  const typeBadge = { Equity:'b-strong', ETF:'b-buy', Crypto:'b-hot', Bond:'b-watch' };
+  document.getElementById('holdings-body').innerHTML = holdings.map(h => {
+    const val = h.shares * h.price;
+    const gl = val - h.shares * h.cost;
+    const glPct = ((h.price - h.cost) / h.cost * 100).toFixed(2);
+    const wt = (val / tv * 100).toFixed(1);
+    return `<tr>
+      <td><div style="font-weight:500">${h.ticker}</div><div style="font-size:11px;color:var(--text3)">${h.name}</div></td>
+      <td><span class="badge ${typeBadge[h.type]||'b-watch'}">${h.type}</span></td>
+      <td>${h.shares}</td>
+      <td>$${h.cost.toFixed(2)}</td>
+      <td>$${h.price.toFixed(2)}</td>
+      <td style="font-weight:500">$${val.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+      <td class="${gl>=0?'up':'down'}">
+        ${gl>=0?'+':'-'}$${Math.abs(gl).toFixed(2)}<br>
+        <span style="font-size:10px">${gl>=0?'+':''}${glPct}%</span>
+      </td>
+      <td>
+        <div class="wt-bar">
+          <div class="wt-outer"><div class="wt-inner" style="width:${wt}%"></div></div>
+          <span style="font-size:10px;color:var(--text3)">${wt}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPortfolioMetrics() {
+  const tv = holdings.reduce((s,h)=>s+h.shares*h.price,0);
+  const tc = holdings.reduce((s,h)=>s+h.shares*h.cost,0);
+  const gain = tv - tc;
+  const best = holdings.reduce((b,h) => {
+    const pct = (h.price-h.cost)/h.cost;
+    return pct > (b.price-b.cost)/b.cost ? h : b;
+  });
+  document.getElementById('pt-val').textContent = '$' + tv.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const gainEl = document.getElementById('pt-gain');
+  gainEl.textContent = (gain>=0?'+':'-') + '$' + Math.abs(gain).toFixed(2);
+  gainEl.className = 'mc-val ' + (gain>=0?'up':'down');
+  document.getElementById('pt-best').textContent = best.ticker;
+  document.getElementById('pt-count').textContent = holdings.length;
+}
+
+function renderAllocChart() {
+  const tv = holdings.reduce((s,h)=>s+h.shares*h.price,0);
+  const typeMap = {};
+  holdings.forEach(h => { typeMap[h.type] = (typeMap[h.type]||0) + h.shares*h.price; });
+  const colors = { Equity:'#2b6cb0', ETF:'#1a9e6e', Crypto:'#b07a1a', Bond:'#888780' };
+  const entries = Object.entries(typeMap);
+
+  document.getElementById('alloc-bars').innerHTML = entries.map(([t,v]) => {
+    const pct = (v/tv*100).toFixed(1);
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px">
+        <span style="font-weight:500">${t}</span>
+        <span style="color:var(--text2)">${pct}%</span>
+      </div>
+      <div class="sector-bar-outer"><div class="sector-bar-inner" style="width:${pct}%;background:${colors[t]||'#888'}"></div></div>
+    </div>`;
+  }).join('');
+
+  const ctx2 = document.getElementById('donutChart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: entries.map(e=>e[0]),
+      datasets: [{ data: entries.map(e=>e[1]), backgroundColor: entries.map(e=>colors[e[0]]||'#ccc'), borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font: { size: 11, family: 'DM Sans' }, padding: 14, boxWidth: 10, boxHeight: 10 } },
+        tooltip: { callbacks: { label: v => v.label + ': $' + v.parsed.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) } }
+      },
+      cutout: '68%'
+    }
+  });
+}
+
+// ── INTERACTIONS ───────────────────────────────────────────────────────────────
+
+function setFilter(f, el) {
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const stocks   = document.getElementById('sec-stocks');
+  const crypto   = document.getElementById('sec-crypto');
+  const sectors  = document.getElementById('sec-sectors');
+  const portfolio= document.getElementById('sec-portfolio');
+  stocks.style.display    = (f==='all'||f==='stocks') ? '' : 'none';
+  crypto.style.display    = (f==='all'||f==='crypto') ? '' : 'none';
+  sectors.style.display   = (f==='all'||f==='stocks') ? '' : 'none';
+  portfolio.style.display = (f==='portfolio') ? '' : 'none';
+  if (f==='portfolio') { renderHoldings(); renderPortfolioMetrics(); }
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name==='alloc') setTimeout(renderAllocChart, 50);
+}
+
+function addPosition() {
+  const ticker = document.getElementById('in-ticker').value.trim().toUpperCase();
+  const name   = document.getElementById('in-name').value.trim();
+  const shares = parseFloat(document.getElementById('in-shares').value);
+  const cost   = parseFloat(document.getElementById('in-cost').value);
+  const price  = parseFloat(document.getElementById('in-price').value);
+  const type   = document.getElementById('in-type').value;
+  if (!ticker||!name||isNaN(shares)||isNaN(cost)||isNaN(price)) return;
+  holdings.push({ ticker, name, shares, cost, price, type });
+  ['in-ticker','in-name','in-shares','in-cost','in-price'].forEach(id => document.getElementById(id).value = '');
+  renderHoldings();
+  renderPortfolioMetrics();
+  renderPerfChart();
+  const msg = document.getElementById('add-msg');
+  msg.style.display = 'block';
+  setTimeout(() => msg.style.display = 'none', 2500);
+}
+
+// ── LIVE MARKET DATA (CoinGecko free API) ─────────────────────────────────────
+// Replace FINNHUB_KEY with your real key from finnhub.io (free)
+// Replace COINGECKO with actual endpoint — no key needed for free tier
+
+async function fetchMarketData() {
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/global');
+    if (!res.ok) throw new Error('rate limited');
+    const data = await res.json();
+    const cap = data.data.total_market_cap.usd;
+    const chg = data.data.market_cap_change_percentage_24h_usd;
+    document.getElementById('m-crypto-cap').textContent =
+      '$' + (cap / 1e12).toFixed(2) + 'T';
+    document.getElementById('m-crypto-chg').textContent =
+      (chg >= 0 ? '+' : '') + chg.toFixed(2) + '% 24h';
+    document.getElementById('m-crypto-chg').className =
+      'mc-sub ' + (chg >= 0 ? 'up' : 'down');
+  } catch(e) {
+    document.getElementById('m-crypto-cap').textContent = '$2.71T';
+    document.getElementById('m-crypto-chg').textContent = '+1.8% 24h';
+  }
+
+  // S&P + NASDAQ: static (Finnhub requires key — add yours below)
+  // To get live data: fetch('https://finnhub.io/api/v1/quote?symbol=SPY&token=YOUR_KEY')
+  document.getElementById('m-sp500').textContent  = '5,667';
+  document.getElementById('m-sp500-chg').textContent  = '+0.43% today';
+  document.getElementById('m-nasdaq').textContent = '17,812';
+  document.getElementById('m-nasdaq-chg').textContent = '+0.61% today';
+}
+</script>
+</body>
+</html>
